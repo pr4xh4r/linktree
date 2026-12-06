@@ -15,6 +15,7 @@ import { GithubIcon, InstagramIcon, LinkedinIcon, TwitterIcon } from './componen
 import { PixelBorder } from './components/PixelBorder';
 import { PixelWordmarkFooter } from './components/PixelWordmarkFooter';
 import { Tilt3D } from './components/Tilt3D';
+import { assetUrl } from './utils/assetUrl';
 
 const ThreeBackdrop = lazy(() =>
   import('./components/ThreeBackdrop').then((m) => ({ default: m.ThreeBackdrop }))
@@ -52,7 +53,7 @@ export function App() {
       case 'portfolio':
         return <Terminal className="w-4 h-4 text-[var(--accent)]" />;
       case 'buildx':
-        return <img src="/buildx_logo.png" alt="Build X" className="w-4 h-4 object-contain" />;
+        return <img src={assetUrl('/buildx_logo.png')} alt="Build X" className="w-4 h-4 object-contain" />;
       case 'github':
         return <GithubIcon className="w-4 h-4 text-[var(--accent)]" />;
       case 'twitter':
@@ -123,7 +124,7 @@ export function App() {
             <div className="relative z-10 flex flex-col items-center">
               <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[var(--accent-border)] bg-[var(--bg-elevated)] shadow-md mb-4">
                 <img
-                  src="/hero_avatar.png"
+                  src={assetUrl('/hero_avatar.png')}
                   alt={profile.name}
                   className="w-full h-full object-cover object-top scale-110 select-none"
                 />
