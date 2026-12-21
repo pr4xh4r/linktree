@@ -2,65 +2,138 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Claude Academy-Inspired Light/Dark Canvas + Botanical Green Theme */
 :root {
-  --bg-page: #ffffff;
-  --bg-surface: #fafafa;
-  --bg-surface-alpha: #ffffff;
-  --bg-elevated: #f4f4f5;
-  --bg-hover: #e4e4e7;
-  --bg-pill: rgba(30, 160, 18, 0.10);
-  --bg-nav: rgba(255, 255, 255, 0.92);
-  --border-subtle: rgba(0, 0, 0, 0.11);
-  --border-muted: rgba(0, 0, 0, 0.07);
-  --border-dashed: rgba(0, 0, 0, 0.28);
-  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.04);
-  --shadow-float: 0 6px 20px rgba(0, 0, 0, 0.08);
-  --text-heading: #0b0b0d;
-  --text-body: #18181b;
-  --text-muted: #52525b;
-  --text-dim: #71717a;
-  --accent: #1ea012;
-  --accent-fill: #70e627;
-  --accent-hover: #58d624;
-  --accent-soft: rgba(71, 200, 50, 0.14);
-  --accent-border: #1ea012;
-  --accent-glow: rgba(30, 160, 18, 0.18);
-  --accent-contrast: #080d08;
-  --status-green: #1ea012;
+  --ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-ask-snap: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-ask-stamp: cubic-bezier(0.34, 1.3, 0.64, 1);
+
+  --bg-page: #f9f9f9;
+  --bg-arch: #f0efea;
+  --bg-surface: #ffffff;
+  --bg-surface-solid: #ffffff;
+  --bg-pill-bar: #f3f3f2;
+  --bg-hover: #ffffff;
+  --bg-vignette: rgba(11, 11, 11, 0.035);
+  --border-subtle: rgba(11, 11, 11, 0.10);
+  --border-muted: rgba(11, 11, 11, 0.07);
+  --ink-frame: #141413;
+
+  --shadow-fan:
+    0 0 0 1px rgba(11, 11, 11, 0.10),
+    0 2px 4px 0 rgba(11, 11, 11, 0.07),
+    0 6px 16px 0 rgba(11, 11, 11, 0.08);
+  --shadow-fan-hover:
+    0 0 0 1px rgba(46, 110, 64, 0.28),
+    0 4px 10px 0 rgba(11, 11, 11, 0.09),
+    0 14px 30px -2px rgba(11, 11, 11, 0.14);
+  --shadow-card: var(--shadow-fan);
+  --shadow-card-hover: var(--shadow-fan-hover);
+
+  --text-heading: #141413;
+  --text-body: #20201e;
+  --text-muted: #5e5e5e;
+  --text-dim: #797979;
+
+  --accent: #2e6e40;
+  --accent-fill: #3f8a54;
+  --accent-hover: #347747;
+  --seal-highlight: #3f8a54;
+  --accent-soft: rgba(63, 138, 84, 0.11);
+  --accent-border: rgba(46, 110, 64, 0.36);
+  --accent-glow: rgba(63, 138, 84, 0.22);
+  --accent-contrast: #ffffff;
+  --status-green: #3f8a54;
+  --grain-dot: rgba(11, 11, 11, 0.02);
+
+  --btn-contrast-bg: #141413;
+  --btn-contrast-fg: #ffffff;
+
+  /* Botanical green primary + Academy swatches */
+  --band-green: #cde0d1;
+  --seal-green: #edf4ee;
+  --band-slate: #cfdbe5;
+  --seal-slate: #eef3f7;
+  --band-lavender: #cbcada;
+  --seal-lavender: #eeeef4;
+  --band-sage: #bcd1ca;
+  --seal-sage: #e9f0ee;
+  --band-stone: #dedcd1;
+  --seal-stone: #efeee8;
 }
 
 .dark {
-  --bg-page: #000000;
-  --bg-surface: #0a0a0c;
-  --bg-surface-alpha: rgba(10, 10, 12, 0.94);
-  --bg-elevated: #111114;
-  --bg-hover: #18181c;
-  --bg-pill: rgba(112, 230, 39, 0.12);
-  --bg-nav: rgba(0, 0, 0, 0.92);
-  --border-subtle: rgba(255, 255, 255, 0.11);
-  --border-muted: rgba(255, 255, 255, 0.08);
-  --border-dashed: rgba(255, 255, 255, 0.24);
-  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.65);
-  --shadow-float: 0 10px 28px rgba(0, 0, 0, 0.85);
-  --text-heading: #ffffff;
-  --text-body: #e4e4e7;
-  --text-muted: #a1a1aa;
-  --text-dim: #71717a;
-  --accent: #70e627;
-  --accent-fill: #70e627;
-  --accent-hover: #7ef336;
-  --accent-soft: rgba(112, 230, 39, 0.14);
-  --accent-border: rgba(112, 230, 39, 0.42);
-  --accent-glow: rgba(112, 230, 39, 0.20);
-  --accent-contrast: #080d08;
-  --status-green: #70e627;
+  --bg-page: #0b0b0b;
+  --bg-arch: #121211;
+  --bg-surface: #1f1f1f;
+  --bg-surface-solid: #1f1f1f;
+  --bg-pill-bar: #171716;
+  --bg-hover: #252524;
+  --bg-vignette: rgba(0, 0, 0, 0.45);
+  --border-subtle: rgba(255, 255, 255, 0.10);
+  --border-muted: rgba(255, 255, 255, 0.07);
+  --ink-frame: #ededec;
+
+  --shadow-fan:
+    0 0 0 1px rgba(255, 255, 255, 0.10),
+    0 2px 4px 0 rgba(0, 0, 0, 0.26),
+    0 6px 16px 0 rgba(0, 0, 0, 0.36);
+  --shadow-fan-hover:
+    0 0 0 1px rgba(118, 189, 132, 0.34),
+    0 4px 10px 0 rgba(0, 0, 0, 0.36),
+    0 14px 30px -2px rgba(0, 0, 0, 0.56);
+  --shadow-card: var(--shadow-fan);
+  --shadow-card-hover: var(--shadow-fan-hover);
+
+  --text-heading: #ededec;
+  --text-body: #d4d4d2;
+  --text-muted: #9e9e9c;
+  --text-dim: #757573;
+
+  --accent: #76bd84;
+  --accent-fill: #4ca364;
+  --accent-hover: #64b477;
+  --seal-highlight: #4ca364;
+  --accent-soft: rgba(118, 189, 132, 0.12);
+  --accent-border: rgba(118, 189, 132, 0.38);
+  --accent-glow: rgba(118, 189, 132, 0.22);
+  --accent-contrast: #0b0b0b;
+  --status-green: #76bd84;
+  --grain-dot: rgba(255, 255, 255, 0.02);
+
+  --btn-contrast-bg: #f5f5f4;
+  --btn-contrast-fg: #141413;
+
+  --band-green: #1d3f2a;
+  --seal-green: #adcbb4;
+  --band-slate: #28404f;
+  --seal-slate: #a9bccb;
+  --band-lavender: #393653;
+  --seal-lavender: #adacbc;
+  --band-sage: #1b4337;
+  --seal-sage: #9fb3ad;
+  --band-stone: #3b3a33;
+  --seal-stone: #b9b7aa;
 }
 
+.swatch-green { --swatch-band: var(--band-green); --swatch-seal: var(--seal-green); }
+.swatch-sky { --swatch-band: var(--band-slate); --swatch-seal: var(--seal-slate); }
+.swatch-heather { --swatch-band: var(--band-lavender); --swatch-seal: var(--seal-lavender); }
+.swatch-cactus { --swatch-band: var(--band-sage); --swatch-seal: var(--seal-sage); }
+.swatch-oat { --swatch-band: var(--band-stone); --swatch-seal: var(--seal-stone); }
+
 @theme {
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  --font-sans: 'Space Grotesk', system-ui, sans-serif;
-  --font-pixel: 'Silkscreen', monospace;
+  --font-mono: 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-pixel: 'Pixelify Sans', monospace;
   --font-pixel-head: 'Pixelify Sans', sans-serif;
+}
+
+html {
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  touch-action: manipulation;
 }
 
 ::-webkit-scrollbar {
@@ -72,7 +145,7 @@
 }
 ::-webkit-scrollbar-thumb {
   background: var(--border-subtle);
-  border-radius: 2px;
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent);
@@ -86,86 +159,184 @@
   font-family: var(--font-pixel);
 }
 
-@layer components {
-  .ascii-grid-bg {
-    background-image: radial-gradient(ellipse 80% 50% at 50% 0%, var(--accent-soft), transparent 68%);
-  }
-
-  .dev-card {
-    background: var(--bg-surface-alpha);
-    border: 1px solid var(--border-subtle);
-    box-shadow: var(--shadow-card);
-    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.18s ease,
-                box-shadow 0.18s ease,
-                background-color 0.18s ease;
-  }
-
-  .dev-card:hover {
-    border-color: var(--accent);
-    box-shadow: 0 6px 20px -6px var(--accent-glow);
-  }
-
-  .window-border {
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-surface-alpha);
-    box-shadow: var(--shadow-card);
-  }
-
-  .cred-tactile-btn {
-    background: linear-gradient(180deg, #7cf034 0%, #58d624 100%);
-    color: #080d08;
-    border: 1px solid #3eb81a;
-    box-shadow: 0 4px 0 0 #1ea012, 0 10px 22px -8px rgba(112, 230, 39, 0.45);
-    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
-  }
-
-  .cred-tactile-btn:hover {
-    filter: brightness(1.04);
-    transform: translateY(-1px);
-    box-shadow: 0 5px 0 0 #1ea012, 0 14px 26px -8px rgba(112, 230, 39, 0.55);
-  }
-
-  .cred-tactile-btn:active {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 0 #1ea012, 0 4px 10px -4px rgba(112, 230, 39, 0.35);
-  }
+.font-editorial-serif {
+  font-family: var(--font-serif);
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  font-optical-sizing: auto;
 }
 
-/* Blinking Terminal Cursor */
-@keyframes terminalBlink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-
-.animate-terminal-blink {
-  animation: terminalBlink 1s infinite;
-}
-
-/* Staggered Hero Kinetic Entrance */
-@keyframes heroRise {
-  0% {
+@keyframes iosRise {
+  from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0);
+    transform: translate3d(0, 10px, 0);
   }
-  100% {
+  to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
 }
 
-.hero-enter-center {
-  animation: heroRise 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+@keyframes iosFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-.hero-enter-card {
-  animation: heroRise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+@keyframes academyFanDrop {
+  0% {
+    opacity: 0;
+    translate: 0 calc(var(--fan-y, 0px) - 44px);
+    rotate: calc(var(--fan-r, 0deg) * 3 - 4deg);
+  }
+}
+
+@keyframes academyDealDrop {
+  0% {
+    opacity: 0;
+    translate: 0 -22px;
+    scale: 0.96;
+  }
+}
+
+@layer components {
+  .hero-seal-mask {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14rem), transparent calc(100% - 2.5rem));
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 14rem), transparent calc(100% - 2.5rem));
+  }
+
+  .ios-enter {
+    animation: iosRise 380ms var(--ease-out) both;
+    animation-delay: var(--enter-delay, 0ms);
+  }
+
+  /* Claude Academy Fan Card Physics & Drop Stagger (desktop + mobile) */
+  .academy-fan-card {
+    position: relative;
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-fan);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    translate: 0 calc(var(--fan-y, 0px) * 0.85);
+    rotate: calc(var(--fan-r, 0deg) * 0.78);
+    animation: academyFanDrop 0.75s var(--ease-ask-stamp) calc(var(--i, 0) * 70ms + 0.12s) backwards;
+    transition:
+      translate 0.45s var(--ease-ask-snap),
+      rotate 0.45s var(--ease-ask-snap),
+      scale 0.45s var(--ease-ask-snap),
+      box-shadow 0.45s var(--ease-ask-snap);
+  }
+
+  .academy-fan-card:active {
+    rotate: 0deg;
+    scale: 0.98;
+  }
+
+  /* Pill-bar links inspired by the prompt input bar */
+  .ios-curved-block {
+    position: relative;
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-fan);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      translate 0.35s var(--ease-ask-snap),
+      scale 0.3s var(--ease-ask-snap),
+      background-color 160ms ease,
+      box-shadow 0.35s var(--ease-ask-snap);
+  }
+
+  .ios-curved-block:active {
+    scale: 0.98;
+  }
+
+  .ios-pressable {
+    touch-action: manipulation;
+    transition:
+      transform 140ms var(--ease-ask-snap),
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ios-pressable:active {
+    transform: scale(0.95);
+  }
+}
+
+@media (min-width: 640px) {
+  .academy-fan-card {
+    translate: 0 var(--fan-y, 0px);
+    rotate: var(--fan-r, 0deg);
+  }
+
+  .academy-fan-card:active {
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+
+.academy-fan-card:focus-visible {
+  z-index: 10;
+  translate: 0 var(--fan-y-up, -8px);
+  rotate: 0deg;
+  scale: 1.03;
+  box-shadow: var(--shadow-fan-hover);
+}
+
+@media (hover: hover), (any-hover: hover) {
+  .academy-fan-card:hover {
+    z-index: 10;
+    translate: 0 var(--fan-y-up, -8px);
+    rotate: 0deg;
+    scale: 1.03;
+    box-shadow: var(--shadow-fan-hover);
+  }
+
+  .ios-curved-block:hover {
+    translate: 0 -2px;
+    background: var(--bg-hover);
+    box-shadow: var(--shadow-fan-hover);
+  }
+
+  .ios-pressable:hover {
+    transform: translate3d(0, -1px, 0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-enter-center,
-  .hero-enter-card {
+  .ios-enter {
+    animation-name: iosFade;
+    animation-delay: 0ms;
+    animation-duration: 200ms;
+  }
+
+  .academy-fan-card,
+  .ios-curved-block,
+  .ios-pressable {
     animation: none;
-    transition: none;
+    transition: opacity 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+    translate: 0 var(--fan-y, 0px);
+  }
+
+  .academy-fan-card {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+
+  .academy-fan-card:active,
+  .academy-fan-card:hover,
+  .ios-curved-block:active,
+  .ios-curved-block:hover,
+  .ios-pressable:active,
+  .ios-pressable:hover {
+    translate: 0 0;
+    scale: 1;
+    rotate: 0deg;
+    transform: none;
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "mytree",
+  "name": "linktree",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -11,11 +11,9 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
-    "@types/three": "^0.187.0",
     "lucide-react": "^1.55.0",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "three": "^0.187.0"
+    "react-dom": "^19.2.8"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",

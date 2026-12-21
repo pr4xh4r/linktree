@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { buildSageFillLUT, getSageCanvasPalette } from '../context/theme';
 
 interface PixelCell {
   x: number;
@@ -8,9 +9,12 @@ interface PixelCell {
   hoverEnergy: number;
 }
 
+const LUT_STEPS = 16;
+
 /**
- * Animated blinking green pixel-matrix `pr4xh4r` wordmark footer,
- * synced directly with the main portfolio Footer animation.
+ * Animated blinking sage pixel-matrix `pr4xh4r` wordmark footer,
+ * optimized with precomputed color buckets, zero per-frame string allocations,
+ * and width-guarded resize handling for mobile browser chrome shifts.
  */
 export const PixelWordmarkFooter: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -20,7 +24,7 @@ export const PixelWordmarkFooter: React.FC = () => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,33 +38,26 @@ export const PixelWordmarkFooter: React.FC = () => {
     let pointerY = -9999;
     let pointerActive = false;
 
-    const getPalette = () => {
-      const isDark = document.documentElement.classList.contains('dark');
-      return {
-        isDark,
-        base: isDark ? [255, 255, 255, 0.065] : [14, 19, 14, 0.075],
-        mid: isDark ? [30, 160, 18] : [21, 128, 36],
-        bright: isDark ? [112, 230, 39] : [30, 160, 18],
-        peak: isDark ? [168, 255, 102] : [71, 200, 50],
-      };
-    };
-
-    let palette = getPalette();
+    let palette = getSageCanvasPalette();
+    let fillLUT = buildSageFillLUT(palette, LUT_STEPS);
 
     const buildWordmarkGrid = () => {
       const rect = container.getBoundingClientRect();
-      width = Math.max(300, Math.floor(rect.width));
-      height = Math.max(84, Math.min(240, Math.floor(width * 0.215)));
+      const nextWidth = Math.max(280, Math.floor(rect.width));
+      if (nextWidth === width && cells.length > 0) return;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = nextWidth;
+      height = Math.max(68, Math.min(180, Math.floor(width * 0.19)));
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      cellSize = Math.max(5, Math.min(11, Math.round(width / 118)));
-      const gap = Math.max(1.1, cellSize * 0.18);
+      cellSize = Math.max(4, Math.min(10, Math.round(width / 110)));
+      const gap = Math.max(1, cellSize * 0.18);
 
       const off = document.createElement('canvas');
       off.width = width;
@@ -68,7 +65,7 @@ export const PixelWordmarkFooter: React.FC = () => {
       const octx = off.getContext('2d');
       if (!octx) return;
 
-      const fontSize = Math.min(height * 1.02, width * 0.205);
+      const fontSize = Math.min(height * 0.98, width * 0.205);
       octx.clearRect(0, 0, width, height);
       octx.fillStyle = '#ffffff';
       octx.font = `700 ${fontSize.toFixed(1)}px "Pixelify Sans", monospace`;
@@ -102,17 +99,15 @@ export const PixelWordmarkFooter: React.FC = () => {
     const drawFrame = (nowMs: number) => {
       ctx.clearRect(0, 0, width, height);
       const t = nowMs * 0.001;
-      const drawSize = Math.max(2, cellSize - Math.max(1.1, cellSize * 0.18));
-      const hoverRadius = Math.max(75, width * 0.095);
+      const drawSize = Math.max(2, cellSize - Math.max(1, cellSize * 0.18));
+      const hoverRadius = Math.max(70, width * 0.095);
+      const hoverRadiusSq = hoverRadius * hoverRadius;
 
       for (let i = 0; i < cells.length; i++) {
         const c = cells[i];
 
         if (prefersReducedMotion) {
-          const staticGreen = (i * 17) % 11 === 0;
-          ctx.fillStyle = staticGreen
-            ? `rgba(${palette.bright[0]}, ${palette.bright[1]}, ${palette.bright[2]}, 0.45)`
-            : `rgba(${palette.base[0]}, ${palette.base[1]}, ${palette.base[2]}, ${palette.base[3]})`;
+          ctx.fillStyle = (i * 17) % 11 === 0 ? fillLUT[10] : fillLUT[0];
           ctx.fillRect(c.x, c.y, drawSize, drawSize);
           continue;
         }
@@ -124,38 +119,22 @@ export const PixelWordmarkFooter: React.FC = () => {
         if (pointerActive) {
           const dx = c.x - pointerX;
           const dy = c.y - pointerY;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < hoverRadius) {
-            c.hoverEnergy = Math.max(c.hoverEnergy, 1 - dist / hoverRadius);
+          const distSq = dx * dx + dy * dy;
+          if (distSq < hoverRadiusSq) {
+            c.hoverEnergy = Math.max(c.hoverEnergy, 1 - Math.sqrt(distSq) / hoverRadius);
           }
         }
         c.hoverEnergy *= 0.92;
 
         const energy = Math.min(1, Math.max(shimmer * 0.92, c.hoverEnergy));
+        const bucket = energy < 0.04 ? 0 : Math.min(LUT_STEPS - 1, Math.round(energy * (LUT_STEPS - 1)));
+        ctx.fillStyle = fillLUT[bucket];
 
-        if (energy < 0.04) {
-          ctx.fillStyle = `rgba(${palette.base[0]}, ${palette.base[1]}, ${palette.base[2]}, ${palette.base[3]})`;
+        if (bucket === 0) {
           ctx.fillRect(c.x, c.y, drawSize, drawSize);
         } else {
-          let r = palette.mid[0];
-          let g = palette.mid[1];
-          let b = palette.mid[2];
-          if (energy > 0.72) {
-            const k = (energy - 0.72) / 0.28;
-            r = Math.round(palette.bright[0] + (palette.peak[0] - palette.bright[0]) * k);
-            g = Math.round(palette.bright[1] + (palette.peak[1] - palette.bright[1]) * k);
-            b = Math.round(palette.bright[2] + (palette.peak[2] - palette.bright[2]) * k);
-          } else if (energy > 0.3) {
-            const k = (energy - 0.3) / 0.42;
-            r = Math.round(palette.mid[0] + (palette.bright[0] - palette.mid[0]) * k);
-            g = Math.round(palette.mid[1] + (palette.bright[1] - palette.mid[1]) * k);
-            b = Math.round(palette.mid[2] + (palette.bright[2] - palette.mid[2]) * k);
-          }
-
-          const alpha = palette.isDark ? 0.14 + energy * 0.82 : 0.16 + energy * 0.72;
           const pop = drawSize * (0.86 + energy * 0.18);
           const offset = (drawSize - pop) * 0.5;
-          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
           ctx.fillRect(c.x + offset, c.y + offset, pop, pop);
         }
       }
@@ -164,7 +143,7 @@ export const PixelWordmarkFooter: React.FC = () => {
     let lastFrameTime = 0;
 
     const tick = (now: number) => {
-      if (!isVisible) {
+      if (!isVisible || document.hidden) {
         rafId = 0;
         return;
       }
@@ -180,8 +159,14 @@ export const PixelWordmarkFooter: React.FC = () => {
     };
 
     const startLoop = () => {
-      if (!rafId && isVisible) {
+      if (!rafId && isVisible && !document.hidden) {
         rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (!document.hidden && isVisible) {
+        startLoop();
       }
     };
 
@@ -197,12 +182,16 @@ export const PixelWordmarkFooter: React.FC = () => {
     };
 
     const onResize = () => {
+      const prevW = width;
       buildWordmarkGrid();
-      drawFrame(performance.now());
+      if (width !== prevW) {
+        drawFrame(performance.now());
+      }
     };
 
     const themeObserver = new MutationObserver(() => {
-      palette = getPalette();
+      palette = getSageCanvasPalette();
+      fillLUT = buildSageFillLUT(palette, LUT_STEPS);
       drawFrame(performance.now());
     });
     themeObserver.observe(document.documentElement, {
@@ -234,6 +223,7 @@ export const PixelWordmarkFooter: React.FC = () => {
     }
 
     window.addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange);
     container.addEventListener('pointermove', onPointerMove, { passive: true });
     container.addEventListener('pointerleave', onPointerLeave);
 
@@ -243,17 +233,18 @@ export const PixelWordmarkFooter: React.FC = () => {
       themeObserver.disconnect();
       visObserver.disconnect();
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerleave', onPointerLeave);
     };
   }, []);
 
   return (
-    <footer className="w-full border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pt-3 pb-0 overflow-hidden text-center">
+    <footer className="w-full pt-2 sm:pt-4 pb-[env(safe-area-inset-bottom)] overflow-hidden text-center">
       <div
         ref={containerRef}
         aria-label="pr4xh4r"
-        className="w-full overflow-hidden select-none flex justify-center items-end"
+        className="w-full max-w-5xl mx-auto overflow-hidden select-none flex justify-center items-end"
       >
         <canvas ref={canvasRef} className="block w-full h-auto" />
       </div>

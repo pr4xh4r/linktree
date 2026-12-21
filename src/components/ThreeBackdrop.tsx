@@ -1,192 +1,142 @@
 import React, { useEffect, useRef } from 'react';
-import * as THREE from 'three';
+
+interface AmbientParticle {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  vx: number;
+  vy: number;
+  isAccent: boolean;
+}
 
 /**
- * Lightweight ambient Three.js starfield calibrated for high frame rates
- * across both desktop and mobile devices without heavy wireframe passes.
+ * Ultra-lightweight 2D canvas ambient particle field with subtle scroll parallax.
+ * Replaces heavy WebGL setup with <2KB footprint and mobile-adaptive particle counts.
  */
 export const ThreeBackdrop: React.FC = () => {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(
-      48,
-      container.clientWidth / Math.max(1, container.clientHeight),
-      0.1,
-      140
-    );
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: false,
-        alpha: true,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      return;
-    }
+    let width = 0;
+    let height = 0;
+    let particles: AmbientParticle[] = [];
+    let rafId = 0;
+    let lastRender = 0;
+    let scrollOffset = window.scrollY;
+    let smoothScroll = scrollOffset;
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setClearColor(0x000000, 0);
-    container.appendChild(renderer.domElement);
-
-    const disposables: Array<{ dispose: () => void }> = [];
-    const track = <T extends { dispose: () => void }>(item: T): T => {
-      disposables.push(item);
-      return item;
-    };
-
-    const getThemePalette = () => {
+    const getColors = () => {
       const isDark = document.documentElement.classList.contains('dark');
       return {
-        wire: isDark ? 0xdbe6f2 : 0x1e293b,
-        accent: isDark ? 0x70e627 : 0x158024,
-        particleOpacity: isDark ? 0.24 : 0.10,
-        accentOpacity: isDark ? 0.28 : 0.12,
+        neutral: isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(20, 20, 19, 0.055)',
+        accent: isDark ? 'rgba(118, 189, 132, 0.19)' : 'rgba(63, 138, 84, 0.14)',
       };
     };
 
-    let palette = getThemePalette();
+    let colors = getColors();
 
-    const cameraCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.2, 8.5),
-      new THREE.Vector3(0.35, 0.3, -4.0),
-      new THREE.Vector3(-0.3, 0.1, -16.0),
-      new THREE.Vector3(0.25, -0.1, -28.0),
-      new THREE.Vector3(0, 0.8, -42.0),
-    ]);
-
-    const particleCount = 340;
-    const starPositions = new Float32Array(particleCount * 3);
-    for (let i = 0; i < particleCount; i++) {
-      starPositions[i * 3] = (Math.random() - 0.5) * 38;
-      starPositions[i * 3 + 1] = (Math.random() - 0.5) * 26;
-      starPositions[i * 3 + 2] = 6 - Math.random() * 68;
-    }
-    const starGeo = track(new THREE.BufferGeometry());
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-    const starMat = track(
-      new THREE.PointsMaterial({
-        color: palette.wire,
-        size: 0.065,
-        transparent: true,
-        opacity: palette.particleOpacity,
-        sizeAttenuation: true,
-        depthWrite: false,
-      })
-    );
-    const stars = new THREE.Points(starGeo, starMat);
-    scene.add(stars);
-
-    const moteCount = 60;
-    const motePos = new Float32Array(moteCount * 3);
-    for (let i = 0; i < moteCount; i++) {
-      motePos[i * 3] = (Math.random() - 0.5) * 30;
-      motePos[i * 3 + 1] = (Math.random() - 0.5) * 20;
-      motePos[i * 3 + 2] = 4 - Math.random() * 64;
-    }
-    const moteGeo = track(new THREE.BufferGeometry());
-    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
-    const moteMat = track(
-      new THREE.PointsMaterial({
-        color: palette.accent,
-        size: 0.085,
-        transparent: true,
-        opacity: palette.accentOpacity,
-        sizeAttenuation: true,
-        depthWrite: false,
-      })
-    );
-    const motes = new THREE.Points(moteGeo, moteMat);
-    scene.add(motes);
-
-    let docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    let targetScroll = Math.min(1, Math.max(0, window.scrollY / docHeight));
-    let smoothScroll = targetScroll;
-
-    const updateTargetScroll = () => {
-      targetScroll = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+    const seedParticles = () => {
+      const count = width < 640 ? 75 : 150;
+      particles = Array.from({ length: count }, (_, i) => {
+        const z = 0.25 + Math.random() * 0.75;
+        return {
+          x: Math.random() * width,
+          y: Math.random() * height,
+          z,
+          r: 0.55 + z * 0.7,
+          vx: (Math.random() - 0.5) * 0.14 * z,
+          vy: (Math.random() - 0.5) * 0.10 * z,
+          isAccent: i % 5 === 0,
+        };
+      });
     };
 
-    const onResize = () => {
-      if (!container) return;
-      docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const w = container.clientWidth;
-      const h = Math.max(1, container.clientHeight);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (particles.length === 0 || Math.abs(particles.length - (width < 640 ? 75 : 150)) > 20) {
+        seedParticles();
+      }
+    };
+
+    const onScroll = () => {
+      scrollOffset = window.scrollY;
     };
 
     const themeObserver = new MutationObserver(() => {
-      palette = getThemePalette();
-      starMat.color.setHex(palette.wire);
-      starMat.opacity = palette.particleOpacity;
-      moteMat.color.setHex(palette.accent);
-      moteMat.opacity = palette.accentOpacity;
+      colors = getColors();
     });
     themeObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class'],
     });
 
-    window.addEventListener('scroll', updateTargetScroll, { passive: true });
-    window.addEventListener('resize', onResize, { passive: true });
-
-    const lookTarget = new THREE.Vector3();
-    const startTime = performance.now();
-    let lastRender = 0;
-    let rafId = 0;
-
-    const animate = (now: number) => {
-      rafId = requestAnimationFrame(animate);
-      if (document.hidden) return;
-      // Smoothly cap to ~45fps for minimal GPU load while preserving motion
-      if (now - lastRender < 22) return;
+    const renderFrame = (now: number) => {
+      rafId = requestAnimationFrame(renderFrame);
+      if (document.hidden || now - lastRender < 24) return;
       lastRender = now;
 
-      const t = (now - startTime) * 0.001;
-      smoothScroll += (targetScroll - smoothScroll) * 0.1;
+      smoothScroll += (scrollOffset - smoothScroll) * 0.12;
+      ctx.clearRect(0, 0, width, height);
 
-      const camPoint = cameraCurve.getPointAt(smoothScroll);
-      const aheadPoint = cameraCurve.getPointAt(Math.min(1, smoothScroll + 0.06));
-      camera.position.copy(camPoint);
-      lookTarget.set(aheadPoint.x, aheadPoint.y, aheadPoint.z - 8);
-      camera.lookAt(lookTarget);
+      // Batch neutral particles then accent particles (only 2 fillStyle switches per frame)
+      ctx.fillStyle = colors.neutral;
+      ctx.beginPath();
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.x = (p.x + p.vx + width) % width;
+        p.y = (p.y + p.vy + height) % height;
+        if (p.isAccent) continue;
+        const py = ((p.y - smoothScroll * 0.12 * p.z) % height + height) % height;
+        ctx.moveTo(p.x + p.r, py);
+        ctx.arc(p.x, py, p.r, 0, Math.PI * 2);
+      }
+      ctx.fill();
 
-      stars.rotation.z = t * 0.006 + smoothScroll * 0.2;
-      motes.rotation.z = -t * 0.01;
-
-      renderer.render(scene, camera);
+      ctx.fillStyle = colors.accent;
+      ctx.beginPath();
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        if (!p.isAccent) continue;
+        const py = ((p.y - smoothScroll * 0.16 * p.z) % height + height) % height;
+        ctx.moveTo(p.x + p.r * 1.15, py);
+        ctx.arc(p.x, py, p.r * 1.15, 0, Math.PI * 2);
+      }
+      ctx.fill();
     };
 
-    rafId = requestAnimationFrame(animate);
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    rafId = requestAnimationFrame(renderFrame);
 
     return () => {
       cancelAnimationFrame(rafId);
       themeObserver.disconnect();
-      window.removeEventListener('scroll', updateTargetScroll);
-      window.removeEventListener('resize', onResize);
-      disposables.forEach((d) => d.dispose());
-      renderer.dispose();
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
-      }
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', onScroll);
     };
   }, []);
 
   return (
-    <div
-      ref={containerRef}
+    <canvas
+      ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
+      className="pointer-events-none fixed inset-0 z-0 select-none"
     />
   );
 };

@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { useRef, useState } from 'react';
 import {
+  ArrowRight,
   ArrowUpRight,
   Check,
   Copy,
-  Terminal,
   Mail,
   Moon,
   Share2,
@@ -11,230 +12,262 @@ import {
 } from 'lucide-react';
 import { useTheme } from './context/theme';
 import { ME_CARDS_DATA, type LinkItem } from './data/meCardsData';
-import { GithubIcon, InstagramIcon, LinkedinIcon, TwitterIcon } from './components/Icons';
-import { PixelBorder } from './components/PixelBorder';
+import {
+  GithubIcon,
+  InstagramIcon,
+  LinkedinIcon,
+  SparkIcon,
+  TwitterIcon,
+} from './components/Icons';
+import {
+  AcademySeal,
+  SketchBuildXIcon,
+  SketchPortfolioIcon,
+} from './components/AcademyIcons';
 import { PixelWordmarkFooter } from './components/PixelWordmarkFooter';
-import { Tilt3D } from './components/Tilt3D';
 import { assetUrl } from './utils/assetUrl';
 
-const ThreeBackdrop = lazy(() =>
-  import('./components/ThreeBackdrop').then((m) => ({ default: m.ThreeBackdrop }))
-);
+const delayStyle = (ms: number): CSSProperties =>
+  ({ '--enter-delay': `${ms}ms` }) as CSSProperties;
 
 export function App() {
   const { theme, toggleTheme } = useTheme();
   const { profile, links } = ME_CARDS_DATA;
   const [copiedLink, setCopiedLink] = useState(false);
-  const [scrollPct, setScrollPct] = useState(0);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const h = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      setScrollPct(Math.min(100, Math.max(0, (window.scrollY / h) * 100)));
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, []);
+  const copyTimerRef = useRef<number | null>(null);
 
   const handleShare = () => {
     const url = typeof window !== 'undefined' ? window.location.href : profile.portfolioUrl;
-    navigator.clipboard.writeText(url);
+    navigator.clipboard?.writeText(url).catch(() => {});
     setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2000);
   };
 
-  const renderIcon = (kind: LinkItem['kind']) => {
-    switch (kind) {
-      case 'portfolio':
-        return <Terminal className="w-4 h-4 text-[var(--accent)]" />;
-      case 'buildx':
-        return <img src={assetUrl('/buildx_logo.png')} alt="Build X" className="w-4 h-4 object-contain" />;
-      case 'github':
-        return <GithubIcon className="w-4 h-4 text-[var(--accent)]" />;
-      case 'twitter':
-        return <TwitterIcon className="w-4 h-4 text-[var(--accent)]" />;
-      case 'linkedin':
-        return <LinkedinIcon className="w-4 h-4 text-[var(--accent)]" />;
-      case 'instagram':
-        return <InstagramIcon className="w-4 h-4 text-[var(--accent)]" />;
-      case 'email':
-        return <Mail className="w-4 h-4 text-[var(--accent)]" />;
-    }
+  const featuredLinks = links.slice(0, 2);
+  const connectLinks = links.slice(2);
+
+  const quickSocials = [
+    { label: 'GitHub', href: profile.githubUrl, icon: <GithubIcon className="w-5 h-5" /> },
+    { label: 'LinkedIn', href: profile.linkedinUrl, icon: <LinkedinIcon className="w-5 h-5" /> },
+    { label: 'X (Twitter)', href: profile.twitterUrl, icon: <TwitterIcon className="w-5 h-5" /> },
+    { label: 'Instagram', href: profile.instagramUrl, icon: <InstagramIcon className="w-5 h-5" /> },
+    { label: 'Email', href: `mailto:${profile.email}`, icon: <Mail className="w-5 h-5" /> },
+  ];
+
+  const featuredCards = [
+    {
+      swatchClass: 'swatch-green',
+      fanStyle: { '--i': 0, '--fan-r': '-4deg', '--fan-y': '6px', '--fan-y-up': '-8px' } as CSSProperties,
+      cta: 'Explore builds',
+      icon: <SketchPortfolioIcon className="relative w-9 h-9 sm:w-11 sm:h-11" />,
+    },
+    {
+      swatchClass: 'swatch-cactus',
+      fanStyle: { '--i': 1, '--fan-r': '4deg', '--fan-y': '6px', '--fan-y-up': '-8px' } as CSSProperties,
+      cta: 'View projects',
+      icon: <SketchBuildXIcon className="relative w-9 h-9 sm:w-11 sm:h-11" />,
+    },
+  ];
+
+  const renderCurvedBlock = (item: LinkItem) => {
+    const isExternal = item.href.startsWith('http');
+    return (
+      <a
+        key={item.id}
+        href={item.href}
+        title={item.subtitle}
+        target={isExternal ? '_blank' : undefined}
+        rel={isExternal ? 'noopener noreferrer' : undefined}
+        className="ios-curved-block group relative w-full min-h-[50px] sm:h-[52px] rounded-full px-11 flex items-center justify-center text-[var(--text-heading)]"
+      >
+        <span className="text-[14px] sm:text-[15px] font-medium tracking-[-0.015em] truncate">
+          {item.label}
+        </span>
+        <span className="w-7 h-7 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center absolute right-2.5 opacity-80 group-hover:opacity-100 group-hover:bg-[var(--accent-fill)] group-hover:text-[#f7f6f8] transition-colors duration-150">
+          <ArrowUpRight className="w-3.5 h-3.5" />
+        </span>
+      </a>
+    );
   };
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] ascii-grid-bg flex flex-col justify-between overflow-x-hidden transition-colors duration-200">
-      {/* Live 3D Flight Camera Starfield & Orbital Rings (synced with portfolio) */}
-      <Suspense fallback={null}>
-        <ThreeBackdrop />
-      </Suspense>
-
-      {/* Top 2px Live Accent Progress Hairline */}
+    <div className="relative min-h-[100dvh] bg-[var(--bg-page)] text-[var(--text-body)] flex flex-col justify-between overflow-x-clip">
+      {/* Organic Cut-Paper Hero Seal Silhouette with Soft Bottom Fade */}
       <div
         aria-hidden="true"
-        className="fixed top-0 left-0 right-0 h-[2px] bg-[var(--border-muted)] z-30 pointer-events-none"
+        className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 w-[560px] max-w-[96vw] h-[490px] z-0 select-none hero-seal-mask"
       >
-        <div
-          className="h-full bg-[var(--accent-fill)] transition-[width] duration-75"
-          style={{ width: `${scrollPct}%` }}
+        <AcademySeal
+          className="w-full h-full -rotate-8 text-[var(--bg-arch)]"
         />
       </div>
 
-      {/* Top-Right ASCII Utility Controls */}
-      <div className="relative z-10 w-full max-w-[560px] mx-auto px-4 sm:px-5 pt-6 flex items-center justify-end gap-2">
+      {/* Top Editorial Utility Bar */}
+      <header className="relative z-10 w-full max-w-[540px] mx-auto px-4 sm:px-5 pt-[max(1.25rem,env(safe-area-inset-top))] flex items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-2 text-sm font-medium text-[var(--text-heading)]">
+          <SparkIcon className="w-4 h-4 text-[var(--accent)]" />
+          <span className="font-editorial-serif text-base font-medium tracking-[-0.02em]">
+            {profile.handle}
+          </span>
+        </div>
+
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleShare}
-            aria-label="Copy profile link"
-            title="Copy profile link"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border-subtle)] hover:border-[var(--accent)] bg-[var(--bg-surface-alpha)] font-mono text-[11px] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+            aria-label={copiedLink ? 'Link copied' : 'Copy profile link'}
+            title={copiedLink ? 'Link copied' : 'Copy profile link'}
+            className="ios-pressable p-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-pill-bar)] text-[var(--text-muted)] hover:text-[var(--accent)] hover:border-[var(--accent-border)] cursor-pointer shadow-sm"
           >
-            {copiedLink ? <Check className="w-3.5 h-3.5 text-[var(--accent)]" /> : <Share2 className="w-3.5 h-3.5" />}
-            <span>{copiedLink ? 'COPIED' : 'SHARE'}</span>
+            {copiedLink ? (
+              <Check className="w-3.5 h-3.5 text-[var(--accent)]" />
+            ) : (
+              <Share2 className="w-3.5 h-3.5" />
+            )}
           </button>
 
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            className="p-2 rounded-full border border-[var(--border-subtle)] hover:border-[var(--accent)] bg-[var(--bg-surface-alpha)] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+            className="ios-pressable p-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-pill-bar)] text-[var(--text-muted)] hover:text-[var(--accent)] hover:border-[var(--accent-border)] cursor-pointer shadow-sm"
           >
             {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Centered ASCII / TUI Linktree Stack */}
-      <main className="relative z-10 w-full max-w-[560px] mx-auto px-4 sm:px-5 py-6 flex flex-col items-center space-y-6">
-        {/* Profile Header Card with Single-Pixel Series Border */}
-        <Tilt3D maxTilt={3} scale={1.01} className="w-full rounded-none hero-enter-center">
-          <div className="relative w-full rounded-none bg-[var(--bg-surface-alpha)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] shadow-[var(--shadow-card)] px-6 py-7 flex flex-col items-center text-center transition-colors">
-            <PixelBorder rings={1} step={5} pixelSize={3} />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-[10px] border border-[var(--border-muted)] rounded-none"
+      {/* Centered Editorial Linktree Stack */}
+      <main className="relative z-10 w-full max-w-[492px] mx-auto px-4 sm:px-5 pt-4 sm:pt-6 pb-10 flex flex-col items-center">
+        {/* Hero */}
+        <section
+          style={delayStyle(0)}
+          className="ios-enter flex flex-col items-center text-center mb-6 sm:mb-7"
+        >
+          <div className="w-24 h-24 sm:w-26 sm:h-26 rounded-full overflow-hidden border-2 border-[var(--ink-frame)] bg-[#e9e4de] shadow-[0_12px_28px_-8px_var(--accent-glow)] mb-4">
+            <img
+              src={assetUrl('/hero_avatar.jpg')}
+              alt={profile.name}
+              width={104}
+              height={104}
+              fetchPriority="high"
+              decoding="async"
+              className="w-full h-full object-cover object-center select-none"
             />
-
-            <div className="relative z-10 flex flex-col items-center">
-              <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[var(--accent-border)] bg-[var(--bg-elevated)] shadow-md mb-4">
-                <img
-                  src={assetUrl('/hero_avatar.png')}
-                  alt={profile.name}
-                  className="w-full h-full object-cover object-top scale-110 select-none"
-                />
-              </div>
-
-              <h1 className="text-2xl sm:text-3xl font-pixel-head font-bold tracking-tight text-[var(--text-heading)]">
-                @{profile.handle}
-              </h1>
-
-              <p className="font-mono text-[11px] sm:text-xs font-medium text-[var(--accent)] mt-1.5 tracking-wide">
-                {profile.role}
-              </p>
-
-              <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-sm mt-2 leading-relaxed">
-                {profile.bio}
-              </p>
-
-              {/* Compact ASCII-bordered Social Row */}
-              <div className="flex items-center gap-2 mt-4">
-                <a
-                  href={profile.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="GitHub"
-                  className="p-2 rounded-none border border-[var(--border-subtle)] hover:border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
-                >
-                  <GithubIcon className="w-4 h-4" />
-                </a>
-                <a
-                  href={profile.linkedinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="LinkedIn"
-                  className="p-2 rounded-none border border-[var(--border-subtle)] hover:border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
-                >
-                  <LinkedinIcon className="w-4 h-4" />
-                </a>
-                <a
-                  href={profile.twitterUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="X (Twitter)"
-                  className="p-2 rounded-none border border-[var(--border-subtle)] hover:border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
-                >
-                  <TwitterIcon className="w-4 h-4" />
-                </a>
-                <a
-                  href={profile.instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Instagram"
-                  className="p-2 rounded-none border border-[var(--border-subtle)] hover:border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
-                >
-                  <InstagramIcon className="w-4 h-4" />
-                </a>
-                <button
-                  type="button"
-                  onClick={handleShare}
-                  aria-label="Copy link"
-                  title="Copy link"
-                  className="p-2 rounded-none border border-[var(--border-subtle)] hover:border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors cursor-pointer"
-                >
-                  {copiedLink ? <Check className="w-4 h-4 text-[var(--accent)]" /> : <Copy className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
           </div>
-        </Tilt3D>
 
-        {/* ASCII-indexed Linktree Card Stack */}
-        <div className="w-full space-y-2.5">
-          {links.map((item, idx) => {
+          <h1 className="font-editorial-serif text-[30px] sm:text-[36px] font-medium text-[var(--text-heading)]">
+            @{profile.handle}
+          </h1>
+
+          <p className="text-[13px] sm:text-[14px] font-medium text-[var(--accent)] mt-1.5">
+            {profile.role}
+          </p>
+
+          <p className="text-[13px] sm:text-[14px] text-[var(--text-muted)] mt-1 max-w-xs leading-snug">
+            {profile.bio}
+          </p>
+        </section>
+
+        {/* Two-Tone Fanned Featured Cards */}
+        <div className="w-full grid grid-cols-2 gap-3 sm:gap-4 mb-6">
+          {featuredLinks.map((item, idx) => {
+            const cardSpec = featuredCards[idx] ?? featuredCards[0];
             const isExternal = item.href.startsWith('http');
             return (
-              <div
+              <a
                 key={item.id}
-                className="hero-enter-card"
-                style={{ animationDelay: `${120 + idx * 55}ms` }}
+                href={item.href}
+                target={isExternal ? '_blank' : undefined}
+                rel={isExternal ? 'noopener noreferrer' : undefined}
+                style={cardSpec.fanStyle}
+                className="academy-fan-card group rounded-[18px] sm:rounded-[20px] overflow-hidden flex flex-col"
               >
-                <Tilt3D maxTilt={2.5} scale={1.01} className="rounded-none">
-                  <a
-                    href={item.href}
-                    target={isExternal ? '_blank' : undefined}
-                    rel={isExternal ? 'noopener noreferrer' : undefined}
-                    className="group dev-card w-full rounded-none px-4 py-3 flex items-center justify-between gap-3.5"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <span className="w-9 h-9 rounded-none bg-[var(--bg-elevated)] border border-[var(--border-subtle)] group-hover:border-[var(--accent-border)] flex items-center justify-center shrink-0 transition-colors">
-                        {renderIcon(item.kind)}
-                      </span>
-                      <div className="min-w-0 text-left">
-                        <div className="text-sm font-bold text-[var(--text-heading)] group-hover:text-[var(--accent)] transition-colors truncate">
-                          {item.label}
-                        </div>
-                        <div className="font-mono text-[11px] text-[var(--text-dim)] truncate">
-                          {item.subtitle}
-                        </div>
-                      </div>
-                    </div>
-                    <ArrowUpRight className="w-4 h-4 text-[var(--text-dim)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-                  </a>
-                </Tilt3D>
-              </div>
+                {/* Tinted Top Band with Organic Cut-Paper Seal + Sketch Icon */}
+                <div
+                  className={`${cardSpec.swatchClass} relative grid place-items-center h-20 sm:h-24 w-full overflow-hidden`}
+                  style={{ backgroundColor: 'var(--swatch-band)' }}
+                >
+                  <AcademySeal
+                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-7 w-[60px] sm:w-[74px]"
+                    style={{ color: 'var(--swatch-seal)' }}
+                  />
+                  {cardSpec.icon}
+                </div>
+
+                {/* Neutral Lower Body */}
+                <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between text-left">
+                  <div>
+                    <h2 className="font-editorial-serif text-[18px] sm:text-[21px] font-medium text-[var(--text-heading)] leading-tight">
+                      {item.label}
+                    </h2>
+                    <p className="text-[11px] sm:text-[12px] text-[var(--text-muted)] mt-1 sm:mt-1.5 leading-snug">
+                      {item.subtitle}
+                    </p>
+                  </div>
+
+                  <div className="mt-3 sm:mt-4">
+                    <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-pill-bar)] text-[10px] sm:text-[11px] font-medium text-[var(--text-heading)] group-hover:border-[var(--accent-border)] group-hover:text-[var(--accent)] transition-colors whitespace-nowrap">
+                      <span>{cardSpec.cta}</span>
+                      <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
+                </div>
+              </a>
             );
           })}
         </div>
+
+        {/* Prompt-Pill Style Directory Links */}
+        <div style={delayStyle(85)} className="ios-enter w-full">
+          <p className="text-center text-[12px] font-medium text-[var(--text-muted)] mb-2.5 sm:mb-3">
+            Connect &amp; Links
+          </p>
+          <div className="w-full space-y-2.5 sm:space-y-3">
+            {connectLinks.map((item) => renderCurvedBlock(item))}
+          </div>
+        </div>
+
+        {/* Floating Icon-Only Social Row */}
+        <div
+          style={delayStyle(120)}
+          className="ios-enter flex items-center justify-center gap-1 sm:gap-2 mt-6 sm:mt-7"
+        >
+          {quickSocials.map((social) => {
+            const isExternal = social.href.startsWith('http');
+            return (
+              <a
+                key={social.label}
+                href={social.href}
+                target={isExternal ? '_blank' : undefined}
+                rel={isExternal ? 'noopener noreferrer' : undefined}
+                aria-label={social.label}
+                title={social.label}
+                className="ios-pressable relative w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-[var(--text-heading)] hover:text-[var(--accent)] before:absolute before:-inset-0.5"
+              >
+                {social.icon}
+              </a>
+            );
+          })}
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label="Copy link"
+            title="Copy link"
+            className="ios-pressable relative w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-[var(--text-heading)] hover:text-[var(--accent)] cursor-pointer before:absolute before:-inset-0.5"
+          >
+            {copiedLink ? (
+              <Check className="w-5 h-5 text-[var(--accent)]" />
+            ) : (
+              <Copy className="w-5 h-5" />
+            )}
+          </button>
+        </div>
       </main>
 
-      {/* Animated Green Pixel Matrix Wordmark Footer */}
-      <div className="relative z-10 mt-6">
+      {/* Subtle Animated Green Pixel Wordmark Footer */}
+      <div style={delayStyle(150)} className="ios-enter relative z-10">
         <PixelWordmarkFooter />
       </div>
     </div>
