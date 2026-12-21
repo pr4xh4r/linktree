@@ -13,7 +13,7 @@ export const ME_CARDS_DATA = {
     role: 'Physical AI Developer · Founder at Build X',
     bio: 'Build x that helps !!',
     email: 'pr4xh4r@gmail.com',
-    portfolioUrl: 'https://github.com/pr4xh4r/portfolio',
+    portfolioUrl: 'https://pr4xh4r.github.io/portfolio-professional/',
     githubUrl: 'https://github.com/pr4xh4r',
     linkedinUrl: 'https://linkedin.com/in/pr4xh4r',
     twitterUrl: 'https://x.com/pr4xh4r',
@@ -25,7 +25,7 @@ export const ME_CARDS_DATA = {
       id: 'link-portfolio',
       label: 'Portfolio',
       subtitle: 'Projects, hardware builds & experience',
-      href: 'https://github.com/pr4xh4r/portfolio',
+      href: 'https://pr4xh4r.github.io/portfolio-professional/',
       kind: 'portfolio',
     },
     {
