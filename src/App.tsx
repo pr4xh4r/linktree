@@ -16,7 +16,6 @@ import {
   GithubIcon,
   InstagramIcon,
   LinkedinIcon,
-  SparkIcon,
   TwitterIcon,
 } from './components/Icons';
 import {
@@ -104,14 +103,7 @@ export function App() {
       </div>
 
       {/* Top Editorial Utility Bar */}
-      <header className="relative z-10 w-full max-w-[540px] mx-auto px-4 sm:px-5 pt-[max(1.25rem,env(safe-area-inset-top))] flex items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-2 text-sm font-medium text-[var(--text-heading)]">
-          <SparkIcon className="w-4 h-4 text-[var(--accent)]" />
-          <span className="font-editorial-serif text-base font-medium tracking-[-0.02em]">
-            {profile.handle}
-          </span>
-        </div>
-
+      <header className="relative z-10 w-full max-w-[540px] mx-auto px-4 sm:px-5 pt-[max(1.25rem,env(safe-area-inset-top))] flex items-center justify-end gap-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
